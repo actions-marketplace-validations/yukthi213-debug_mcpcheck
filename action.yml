@@ -1,5 +1,5 @@
-name: "mcpcheck"
-description: "Lint, probe and secure MCP servers and MCP client configs. Blocks risky changes in pull requests."
+name: "mcpcheck MCP Security Scanner"
+description: "Find prompt injection, leaked secrets and risky configs in MCP servers and client configs, right in pull requests."
 author: "Yukthi Gowramma"
 branding:
   icon: "shield"

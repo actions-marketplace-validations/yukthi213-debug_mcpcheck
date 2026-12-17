@@ -2,6 +2,11 @@
 
 All notable changes are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## 0.3.2: GitHub Marketplace listing
+
+- Action listed on GitHub Marketplace as "mcpcheck MCP Security Scanner" (usage is unchanged: `uses: yukthi213-debug/mcpcheck@v0.3.2`).
+- Dependencies: actions/checkout and actions/setup-node v7, TypeScript 7.
+
 ## 0.3.1: cross-platform fixes and a self-tested Action
 
 - GitHub Action builds mcpcheck from the pinned action ref by default (`version` input now opt-in for npm).
