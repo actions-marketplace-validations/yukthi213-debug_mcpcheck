@@ -66,7 +66,7 @@ describe("mcpcheck config (CLI)", { timeout: 30_000 }, () => {
     writeFileSync(join(dir, ".vscode", "mcp.json"), JSON.stringify({ servers: { b: { type: "http", url: "https://ok.example/mcp" } } }));
     const r = await cli(["config", "-f", "json"], dir);
     const out = JSON.parse(r.stdout);
-    expect(out.files.sort()).toEqual([join(".cursor", "mcp.json"), join(".vscode", "mcp.json")].sort());
+    expect(out.files.sort()).toEqual([".cursor/mcp.json", ".vscode/mcp.json"].sort());
     expect(out.findings.map((f: { ruleId: string }) => f.ruleId)).toEqual(["config-https-only"]);
   });
   it("says so when there is nothing to scan", async () => {
