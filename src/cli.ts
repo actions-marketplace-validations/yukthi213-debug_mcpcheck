@@ -136,8 +136,8 @@ async function main(argv: string[]): Promise<number> {
     },
   });
 
-  if (values.help) return print(HELP), 0;
-  if (values.version) return print(VERSION), 0;
+  if (values.help) return await print(HELP), 0;
+  if (values.version) return await print(VERSION), 0;
 
   const format = values.format as Format;
   if (!FORMATS.includes(format)) throw new UsageError(`--format must be one of ${FORMATS.join(", ")}`);
@@ -165,7 +165,7 @@ async function main(argv: string[]): Promise<number> {
   const commands = ["lint", "diff", "snapshot", "rules", "probe", "config"];
   const command = commands.includes(positionals[0]) ? positionals.shift()! : "lint";
 
-  if (command === "rules") return print(formatRuleList()), 0;
+  if (command === "rules") return await print(formatRuleList()), 0;
 
   if (command === "diff") {
     if (positionals.length !== 2) throw new UsageError("diff needs two targets: mcpcheck diff <before> <after>");
@@ -196,9 +196,10 @@ async function main(argv: string[]): Promise<number> {
       process.stderr.write("mcpcheck: no MCP config files found. Pass file paths, or use --global to scan this computer's configs.\n");
       return 0;
     }
+    // Forward slashes everywhere: GitHub annotations only attach to files given as a/b/c.json, even on Windows.
     const display = (f: string) => {
       const rel = relative(process.cwd(), f);
-      return rel.startsWith("..") ? f : rel;
+      return (rel.startsWith("..") ? f : rel).replace(/\\/g, "/");
     };
     const loaded = await Promise.all(files.map(async (f) => ({ file: display(f), text: await readFile(f, "utf8") })));
     const result = scanConfig(buildConfigSnapshot(loaded), config, configPlugins);
@@ -262,7 +263,7 @@ async function main(argv: string[]): Promise<number> {
     if (values.output) {
       await writeFile(values.output, json);
       process.stderr.write(`Saved ${snapshot.tools.length} tools to ${values.output}\n`);
-    } else process.stdout.write(json);
+    } else await print(json.trimEnd());
     return 0;
   }
 
@@ -271,20 +272,31 @@ async function main(argv: string[]): Promise<number> {
   return exitFor(result);
 }
 
-function print(s: string) {
-  process.stdout.write(`${s}\n`);
+/**
+ * Write to stdout and wait until it is flushed. On macOS and Windows, writes to a pipe are asynchronous,
+ * so exiting right after a large write (a SARIF report piped to another program) could truncate it.
+ */
+function print(s: string): Promise<void> {
+  return new Promise((resolve) => process.stdout.write(`${s}\n`, () => resolve()));
 }
 
 async function emit(report: string, output?: string) {
   if (output) await writeFile(output, `${report}\n`);
-  else print(report);
+  else await print(report);
+}
+
+/** Exit only after stdout and stderr have been flushed (pipes are asynchronous on macOS and Windows). */
+async function flushAndExit(code: number): Promise<never> {
+  await new Promise<void>((r) => process.stdout.write("", () => r()));
+  await new Promise<void>((r) => process.stderr.write("", () => r()));
+  process.exit(code);
 }
 
 main(process.argv.slice(2)).then(
-  (code) => process.exit(code),
+  (code) => flushAndExit(code),
   (err: Error) => {
     process.stderr.write(`mcpcheck: ${err.message}\n`);
     if (err instanceof UsageError) process.stderr.write("Run mcpcheck --help for usage.\n");
-    process.exit(2);
+    return flushAndExit(2);
   },
 );

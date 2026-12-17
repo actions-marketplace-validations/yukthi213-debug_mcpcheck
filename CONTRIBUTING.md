@@ -12,7 +12,7 @@ npm test                                       # 165+ tests, a few seconds
 npm run dev -- -- node examples/demo-server.mjs   # run the CLI from source
 ```
 
-You need Node.js 20 or newer. Everything works on Windows, macOS and Linux.
+You need Node.js 22 or newer. Everything works on Windows, macOS and Linux.
 
 ## Project layout
 

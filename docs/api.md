@@ -1,6 +1,6 @@
 # Library API
 
-Everything the CLI does is available as functions. ESM only, Node 20+.
+Everything the CLI does is available as functions. ESM only, Node 22+.
 
 ```ts
 import {

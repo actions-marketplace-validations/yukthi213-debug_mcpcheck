@@ -79,7 +79,7 @@ Commit `mcp-tools.json` once (`npx mcpcheck snapshot -o mcp-tools.json -- node d
 
 ## Other CI systems
 
-Any CI that runs Node 20+ works:
+Any CI that runs Node 22+ works:
 
 ```bash
 npx mcpcheck --probe -f sarif -o mcpcheck.sarif --also markdown=mcpcheck.md -- node dist/server.js
