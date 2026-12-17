@@ -1,0 +1,38 @@
+name: Rule proposal
+description: Suggest a new rule
+labels: [rule-proposal]
+body:
+  - type: input
+    id: id
+    attributes:
+      label: Proposed rule id
+      placeholder: no-markdown-in-tool-names
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options: [correctness, compatibility, security, quality, performance]
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What problem does it catch, and why does it matter?
+      description: Real examples help most, e.g. a client that rejects it or a model that gets confused by it.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Bad and good examples
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to implement this myself

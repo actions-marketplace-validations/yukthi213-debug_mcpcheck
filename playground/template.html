@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcpcheck playground</title>
+<meta name="claude:search" content="An interactive playground for mcpcheck, a security scanner and linter for Model Context Protocol (MCP) servers. Edit a server's tool definitions, scan an MCP client config like .cursor/mcp.json for leaked tokens and risky settings, or compare two versions for breaking changes, with findings updating live. Styled like a pharmacy label in white, emerald and pink, with a code editor beside the results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e6f4ec);--mute:light-dark(#4d5a53,#9bb3a6);--em:#00a86b;--em-ink:light-dark(#00653f,#5be0a8);--pink:light-dark(#ffd6e0,#3d1a25);--pink-ink:light-dark(#8a1030,#ffb3c6);--warn:light-dark(#ffe9a8,#3b3008);--warn-ink:light-dark(#6b4d00,#ffd970);--info:light-dark(#d9f5e8,#0b3324);--line:light-dark(#0b0b0b,#2b5443);--panel:light-dark(#f6faf8,#082219);--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+code,pre,textarea{font-family:var(--mono)}code{overflow-wrap:anywhere;font-size:.9em}pre,.scroll{overflow-x:auto}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--em);color:#04140d}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;justify-content:space-between;padding-block:26px 22px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:6px 0 0;max-width:62ch;font-size:17px}
+.tabs{display:flex;gap:0;border:2px solid #04140d;border-radius:999px;overflow:hidden;background:#fff}
+.tabs{flex-wrap:wrap}.tabs a{padding:10px 18px;min-height:44px;display:flex;align-items:center;text-decoration:none;color:#04140d;font-weight:700}
+.tabs a[aria-current=page]{background:#04140d;color:#fff}
+@media(max-width:600px){.tabs{border-radius:10px;width:100%;display:grid;grid-template-columns:minmax(0,1fr)}.tabs a{justify-content:center}.tabs a+a{border-top:2px solid #04140d}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>mcpcheck playground</h1>
+      <p>Edit an MCP server's tools or a client config and watch the real mcpcheck rules check them, live in your browser. Nothing is uploaded.</p>
+    </div>
+    <nav class="tabs" aria-label="Mode">
+      <a href="#lint" id="tab-lint">Lint a server</a>
+      <a href="#config" id="tab-config">Scan a client config</a>
+      <a href="#diff" id="tab-diff">Find breaking changes</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+.tool{border-bottom:2px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pane{padding:20px 0 24px}
+.pane+.pane{border-left:2px solid var(--line);padding-left:24px}
+@media(max-width:860px){.pane+.pane{border-left:0;padding-left:0;border-top:2px solid var(--line)}}
+.grid>.pane:first-child{padding-right:24px}
+@media(max-width:860px){.grid>.pane:first-child{padding-right:0}}
+.label{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:2px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+textarea{width:100%;min-height:520px;resize:vertical;border:2px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:13.5px;line-height:1.5;padding:14px;tab-size:2}
+@media(max-width:860px){textarea{min-height:360px}}
+.parse-err{margin-top:8px;padding:10px 12px;background:var(--pink);color:var(--pink-ink);border-radius:6px;font-size:14px}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:2px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.counts div{padding:12px 14px}
+.counts div+div{border-left:2px solid var(--line)}
+.counts b{display:block;font-size:40px;line-height:1;font-weight:800}
+.counts span{font-size:14px;color:var(--mute)}
+.c-err{background:var(--pink);color:var(--pink-ink)}.c-err span{color:inherit}
+.c-warn{background:var(--warn);color:var(--warn-ink)}.c-warn span{color:inherit}
+.c-info{background:var(--info);color:var(--em-ink)}.c-info span{color:inherit}
+.verdict{font-size:22px;font-weight:800;margin:0 0 14px}
+.group{margin-bottom:14px}
+.group h3{font-size:17px;font-family:var(--mono);font-weight:500;margin-bottom:6px}
+.group h3 button{background:none;border:0;border-bottom:2px solid var(--em);padding:0 0 1px;font:inherit;min-height:32px}
+.f{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.sev{font-size:12px;font-weight:800;border-radius:4px;padding:2px 7px;align-self:start;margin-top:2px}
+.sev.error{background:var(--pink);color:var(--pink-ink)}.sev.warn{background:var(--warn);color:var(--warn-ink)}.sev.info{background:var(--info);color:var(--em-ink)}
+.f p{margin:0}
+.f details{grid-column:2;font-size:14px;color:var(--mute)}
+.f summary{cursor:pointer;font-family:var(--mono);font-size:13px;color:var(--em-ink);min-height:28px}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+@media(max-width:600px){.ex{grid-template-columns:minmax(0,1fr)}}
+.ex pre{margin:0;padding:8px 10px;border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-word}
+.ex .bad{background:var(--pink);color:var(--pink-ink)}.ex .good{background:var(--info);color:var(--em-ink)}
+.ok{padding:28px 20px;background:var(--info);color:var(--em-ink);border-radius:6px;font-size:20px;font-weight:700;text-align:center}
+.diffrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.lvl{font-size:12px;font-weight:800;border-radius:4px;padding:2px 7px;align-self:start;margin-top:2px}
+.lvl.breaking{background:var(--pink);color:var(--pink-ink)}.lvl.risky{background:var(--warn);color:var(--warn-ink)}.lvl.safe{background:var(--info);color:var(--em-ink)}
+.diffrow code{font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+.two textarea{min-height:420px}
+.sample{font-size:13px;color:var(--mute);margin:10px 0 0}
+[hidden]{display:none!important}
+</style>
+<main class="tool">
+  <div class="wrap">
+    <section id="view-lint" aria-labelledby="tab-lint">
+      <div class="grid">
+        <div class="pane">
+          <p class="label"><span>Tool definitions (JSON): what <code>tools/list</code> returns</span><span id="tool-count"></span></p>
+          <div class="presets" role="group" aria-label="Examples">
+            <button class="chip" data-preset="demo" aria-pressed="true">Server with problems</button>
+            <button class="chip" data-preset="poison" aria-pressed="false">Poisoned tool</button>
+            <button class="chip" data-preset="clean" aria-pressed="false">Clean server</button>
+            <button class="chip" data-preset="empty" aria-pressed="false">Paste your own</button>
+          </div>
+          <textarea id="src" spellcheck="false" aria-label="Tool definitions as JSON"></textarea>
+          <div id="parse-err" class="parse-err" role="alert" hidden></div>
+          <p class="sample">The examples are sample servers made for this demo. Your JSON stays in your browser; nothing is uploaded.</p>
+        </div>
+        <div class="pane" aria-live="polite">
+          <p class="label"><span>mcpcheck report</span><span><span id="rule-count"></span> rules · click a tool name to jump to it</span></p>
+          <div class="counts">
+            <div class="c-err"><b id="n-err">0</b><span>errors</span></div>
+            <div class="c-warn"><b id="n-warn">0</b><span>warnings</span></div>
+            <div class="c-info"><b id="n-info">0</b><span>info</span></div>
+          </div>
+          <p class="verdict" id="verdict"></p>
+          <div id="findings"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-config" aria-labelledby="tab-config" hidden>
+      <div class="grid">
+        <div class="pane">
+          <p class="label"><span>MCP client config: <code>.cursor/mcp.json</code>, <code>.vscode/mcp.json</code>, <code>claude_desktop_config.json</code>…</span></p>
+          <div class="presets" role="group" aria-label="Config examples">
+            <button class="chip" data-cpreset="insecure" aria-pressed="true">Risky config</button>
+            <button class="chip" data-cpreset="safe" aria-pressed="false">Safe config</button>
+            <button class="chip" data-cpreset="empty" aria-pressed="false">Paste your own</button>
+          </div>
+          <textarea id="csrc" spellcheck="false" aria-label="MCP client config JSON"></textarea>
+          <div id="cfg-err" class="parse-err" role="alert" hidden></div>
+          <p class="sample">Sample configs made for this demo. The token in the risky one is fake. Comments and trailing commas (JSONC) are fine. If you paste your own, keep it in this page: real secret values are masked in the report.</p>
+        </div>
+        <div class="pane" aria-live="polite">
+          <p class="label"><span>mcpcheck config report</span><span>line numbers point into the config</span></p>
+          <div class="counts">
+            <div class="c-err"><b id="c-err">0</b><span>errors</span></div>
+            <div class="c-warn"><b id="c-warn">0</b><span>warnings</span></div>
+            <div class="c-info"><b id="c-info">0</b><span>info</span></div>
+          </div>
+          <p class="verdict" id="cverdict"></p>
+          <div id="cfindings"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-diff" aria-labelledby="tab-diff" hidden>
+      <div class="grid">
+        <div class="pane">
+          <p class="label"><span>Two versions of the same server</span></p>
+          <div class="presets" role="group" aria-label="Diff examples">
+            <button class="chip" data-dpreset="release" aria-pressed="true">v1 → v2 release</button>
+            <button class="chip" data-dpreset="same" aria-pressed="false">No changes</button>
+          </div>
+          <div class="two">
+            <div><p class="label"><span>Before (v1)</span></p><textarea id="before" spellcheck="false" aria-label="Before version JSON"></textarea></div>
+            <div><p class="label"><span>After (v2)</span></p><textarea id="after" spellcheck="false" aria-label="After version JSON"></textarea></div>
+          </div>
+          <div id="diff-err" class="parse-err" role="alert" hidden></div>
+          <p class="sample">Try it: in “After”, delete a tool, add a name to a <code>required</code> list, or remove an <code>enum</code> value.</p>
+        </div>
+        <div class="pane" aria-live="polite">
+          <p class="label"><span>mcpcheck diff report</span></p>
+          <div class="counts">
+            <div class="c-err"><b id="n-brk">0</b><span>breaking</span></div>
+            <div class="c-warn"><b id="n-rsk">0</b><span>risky</span></div>
+            <div class="c-info"><b id="n-safe">0</b><span>safe</span></div>
+          </div>
+          <p class="verdict" id="dverdict"></p>
+          <div id="changes"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<style>
+.rules{padding:40px 0;border-bottom:2px solid var(--line)}
+.rules h2{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+.rules .lead{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.rtable{width:100%;border-collapse:collapse;font-size:15px}
+.rtable th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;padding:8px;border-bottom:2px solid var(--line)}
+.rtable td{padding:8px;border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent);vertical-align:top}
+.rtable td:first-child{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.rtable select{font:inherit;font-size:16px;padding:6px 8px;min-height:40px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.cat{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.rbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.rbar button{border:2px solid var(--line);background:transparent;border-radius:6px;padding:8px 14px;min-height:44px;font-weight:600}
+</style>
+<section class="rules">
+  <div class="wrap">
+    <h2>Every rule, and how strict it is</h2>
+    <p class="lead">Lint rules check tool definitions, config rules check client configs, and runtime checks run in <code>mcpcheck probe</code> against a live server (CLI only). Change a severity here and the reports above update, just like setting it in <code>mcpcheck.config.json</code>.</p>
+    <div class="rbar"><button id="reset-rules">Reset to defaults</button><span class="sample" id="cfg-note"></span></div>
+    <div class="scroll">
+      <table class="rtable stack">
+        <thead><tr><th>Rule</th><th>Checks</th><th>Category</th><th>Severity</th><th>What it checks</th></tr></thead>
+        <tbody id="rule-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.how{background:var(--pink);color:var(--pink-ink);padding:40px 0}
+.how h2{font-size:clamp(28px,4vw,40px);margin-bottom:18px;color:var(--ink)}
+:root[data-theme=dark] .how h2{color:#fff}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:2px solid currentColor;border-radius:6px;overflow:hidden}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{padding:18px}
+.steps div+div{border-left:2px solid currentColor}
+@media(max-width:760px){.steps div+div{border-left:0;border-top:2px solid currentColor}}
+.steps b{display:block;font-size:20px;margin-bottom:4px}
+.steps p{margin:0}
+.cli{margin-top:24px;display:grid;gap:10px}
+.cmd{display:flex;gap:8px;align-items:stretch;background:var(--bg);color:var(--ink);border-radius:6px;border:2px solid var(--line)}
+.cmd code{flex:1;padding:12px 14px;font-size:14px;align-self:center}
+.cmd button{border:0;border-left:2px solid var(--line);background:transparent;padding:0 16px;min-height:44px;font-weight:700}
+.cmd small{display:block;color:var(--mute);font-family:"Schibsted Grotesk",sans-serif}
+</style>
+<section class="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div><b>1. Read the tools</b><p>mcpcheck connects to a server (a local command, an HTTPS URL, or a JSON file) and asks for its tool list, just like Claude or Cursor would.</p></div>
+      <div><b>2. Check and probe</b><p>Static rules check definitions and configs. <code>probe</code> calls the read-only tools with generated inputs to catch crashes, missing validation, leaked secrets and injected text in results.</p></div>
+      <div><b>3. Report and fail the build</b><p>Results come out as text, JSON, Markdown or GitHub annotations, with exit code 1 on errors, so CI can block a bad release.</p></div>
+    </div>
+    <div class="cli" id="cli"></div>
+  </div>
+</section>
+
+<style>
+.foot{padding:22px 0 40px;font-size:14px;color:var(--mute)}
+</style>
+<footer class="foot">
+  <div class="wrap">mcpcheck is open source (MIT). This page runs the same rule engine as the CLI, bundled for the browser.</div>
+</footer>
+
+<script>
+/*BUNDLE*/
+</script>
+<script>
+{
+const SAMPLES = { demo: __DEMO__, clean: __CLEAN__, poison: __POISON__, v1: __V1__, v2: __V2__ };
+const CONFIGS = { insecure: __CFG_BAD__, safe: __CFG_SAFE__ };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const allRules = [...mcpcheck.rules.map((r) => ({ ...r, kind: "lint" })), ...mcpcheck.configRules.map((r) => ({ ...r, kind: "config" })), ...mcpcheck.probeChecks.map((r) => ({ ...r, kind: "probe" }))];
+const ruleById = new Map(allRules.map((r) => [r.id, r]));
+const pretty = (o) => JSON.stringify(o, null, 2);
+
+// ---------- config (rule severities) ----------
+const overrides = {};
+function config() {
+  const rules = {};
+  for (const [id, sev] of Object.entries(overrides)) rules[id] = sev;
+  return { rules };
+}
+
+// ---------- parsing, same shapes the CLI accepts ----------
+function parse(text) {
+  if (!text.trim()) return { snap: { tools: [] } };
+  let d;
+  try { d = JSON.parse(text); }
+  catch (e) {
+    const m = /position (\d+)/.exec(e.message);
+    const line = m ? text.slice(0, Number(m[1])).split("\n").length : null;
+    return { error: `Not valid JSON${line ? ` (near line ${line})` : ""}: ${e.message}` };
+  }
+  if (d && !Array.isArray(d) && d.result && typeof d.result === "object") d = d.result;
+  const tools = Array.isArray(d) ? d : Array.isArray(d && d.tools) ? d.tools : null;
+  if (!tools) return { error: 'Expected an array of tools, or an object with a "tools" array.' };
+  if (tools.some((t) => !t || typeof t !== "object")) return { error: "Every item in tools must be an object." };
+  return { snap: Array.isArray(d) ? { tools } : { server: d.server, instructions: d.instructions, tools } };
+}
+
+// ---------- lint view ----------
+const src = $("src");
+function renderLint() {
+  const { snap, error } = parse(src.value);
+  $("parse-err").hidden = !error;
+  if (error) { $("parse-err").textContent = error; return; }
+  let r;
+  try { r = mcpcheck.lint(snap, config()); }
+  catch (e) { $("parse-err").hidden = false; $("parse-err").textContent = e.message; return; }
+  $("tool-count").textContent = `${snap.tools.length} tool${snap.tools.length === 1 ? "" : "s"}`;
+  $("n-err").textContent = r.errorCount; $("n-warn").textContent = r.warningCount; $("n-info").textContent = r.infoCount;
+  $("verdict").textContent = !snap.tools.length ? "Paste a tools/list result to check it." :
+    r.errorCount ? `✖ Would fail CI: ${r.errorCount} error${r.errorCount === 1 ? "" : "s"} to fix.` :
+    r.warningCount ? "! Passes, with warnings worth fixing." : "✓ No problems found.";
+  if (!r.findings.length) { $("findings").innerHTML = snap.tools.length ? '<div class="ok">Clean. A model can use these tools well.</div>' : ""; return; }
+  const groups = new Map();
+  for (const f of r.findings) { const k = f.tool ?? ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
+  $("findings").innerHTML = [...groups].map(([tool, fs]) => `
+    <div class="group">
+      <h3>${tool ? `<button data-jump="${esc(tool)}">${esc(tool)}</button>` : "(whole server)"}</h3>
+      ${fs.map((f) => {
+        const rule = ruleById.get(f.ruleId);
+        return `<div class="f"><span class="sev ${f.severity}">${f.severity === "warn" ? "warning" : f.severity}</span>
+          <p>${esc(f.message)}</p>
+          <details><summary>${esc(f.ruleId)}${f.path ? ` @ ${esc(f.path)}` : ""}</summary>
+            <p>${esc(rule ? rule.rationale : "")}</p>
+            ${rule && rule.examples ? `<div class="ex"><pre class="bad">✗ ${esc(rule.examples.bad)}</pre><pre class="good">✓ ${esc(rule.examples.good)}</pre></div>` : ""}
+          </details></div>`;
+      }).join("")}
+    </div>`).join("");
+}
+
+// Jump to a tool's definition in the editor
+$("findings").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-jump]"); if (!b) return;
+  const name = b.dataset.jump;
+  const i = src.value.indexOf(`"name": ${JSON.stringify(name)}`);
+  if (i < 0) return;
+  src.focus(); src.setSelectionRange(i, i + name.length + 10);
+  const line = src.value.slice(0, i).split("\n").length;
+  src.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(src).lineHeight));
+});
+
+let t1;
+src.addEventListener("input", () => {
+  clearTimeout(t1); t1 = setTimeout(renderLint, 200);
+  for (const c of document.querySelectorAll("[data-preset]")) c.setAttribute("aria-pressed", "false");
+  try { localStorage.setItem("mcpcheck-src", src.value); } catch {}
+});
+for (const c of document.querySelectorAll("[data-preset]")) c.addEventListener("click", () => {
+  const p = c.dataset.preset;
+  src.value = p === "empty" ? "" : pretty(SAMPLES[p]);
+  for (const o of document.querySelectorAll("[data-preset]")) o.setAttribute("aria-pressed", String(o === c));
+  if (p === "empty") { src.placeholder = 'Paste JSON here, e.g. the output of:\n  mcpcheck snapshot -- node your-server.js\nor a tools/list response: { "tools": [ ... ] }'; src.focus(); }
+  renderLint();
+});
+
+// ---------- config view ----------
+const csrc = $("csrc");
+const findingHtml = (f) => {
+  const rule = ruleById.get(f.ruleId);
+  return `<div class="f"><span class="sev ${f.severity}">${f.severity === "warn" ? "warning" : f.severity}</span>
+    <p>${esc(f.message)}</p>
+    <details><summary>${esc(f.ruleId)}${f.line ? ` · line ${f.line}` : ""}</summary>
+      <p>${esc(rule ? rule.rationale : "")}</p>
+      ${rule && rule.examples ? `<div class="ex"><pre class="bad">✗ ${esc(rule.examples.bad)}</pre><pre class="good">✓ ${esc(rule.examples.good)}</pre></div>` : ""}
+    </details></div>`;
+};
+function renderConfig() {
+  let r;
+  try {
+    r = mcpcheck.scanConfig(mcpcheck.buildConfigSnapshot([{ file: "mcp.json", text: csrc.value.trim() ? csrc.value : "{}" }]), config());
+  } catch (e) {
+    $("cfg-err").hidden = false; $("cfg-err").textContent = e.message.replace(/^mcp\.json is not valid JSON/, "Not valid JSON");
+    return;
+  }
+  $("cfg-err").hidden = true;
+  $("c-err").textContent = r.errorCount; $("c-warn").textContent = r.warningCount; $("c-info").textContent = r.infoCount;
+  $("cverdict").textContent = !r.serverCount ? "No MCP servers found. Paste a config with mcpServers or servers." :
+    r.errorCount ? `✖ ${r.serverCount} server${r.serverCount === 1 ? "" : "s"}: would block the pull request.` :
+    r.warningCount ? `! ${r.serverCount} servers: passes, with warnings.` : `✓ ${r.serverCount} servers, no problems found.`;
+  if (!r.findings.length) { $("cfindings").innerHTML = r.serverCount ? '<div class="ok">Clean config.</div>' : ""; return; }
+  const groups = new Map();
+  for (const f of r.findings) { const k = f.tool ?? "permissions"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
+  $("cfindings").innerHTML = [...groups].map(([name, fs]) => `<div class="group"><h3>${f0(fs[0], name)}</h3>${fs.map(findingHtml).join("")}</div>`).join("");
+}
+const f0 = (f, name) => `<button data-cjump="${f.line ?? 1}">${esc(name)}</button>`;
+$("cfindings").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cjump]"); if (!b) return;
+  const line = Number(b.dataset.cjump);
+  const lines = csrc.value.split("\n");
+  const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
+  csrc.focus(); csrc.setSelectionRange(start, start + (lines[line - 1] ?? "").length);
+  csrc.scrollTop = Math.max(0, (line - 4) * parseFloat(getComputedStyle(csrc).lineHeight));
+});
+let t3;
+csrc.addEventListener("input", () => { clearTimeout(t3); t3 = setTimeout(renderConfig, 200); for (const c of document.querySelectorAll("[data-cpreset]")) c.setAttribute("aria-pressed", "false"); });
+for (const c of document.querySelectorAll("[data-cpreset]")) c.addEventListener("click", () => {
+  const p = c.dataset.cpreset;
+  csrc.value = p === "empty" ? "" : CONFIGS[p];
+  if (p === "empty") { csrc.placeholder = 'Paste a config, e.g.\n{ "mcpServers": { "github": { "command": "npx", "args": [...] } } }'; csrc.focus(); }
+  for (const o of document.querySelectorAll("[data-cpreset]")) o.setAttribute("aria-pressed", String(o === c));
+  renderConfig();
+});
+
+// ---------- diff view ----------
+const before = $("before"), after = $("after");
+function renderDiff() {
+  const a = parse(before.value), b = parse(after.value);
+  const err = a.error ? `Before: ${a.error}` : b.error ? `After: ${b.error}` : "";
+  $("diff-err").hidden = !err; $("diff-err").textContent = err;
+  if (err) return;
+  const d = mcpcheck.diffSnapshots(a.snap, b.snap);
+  $("n-brk").textContent = d.breaking; $("n-rsk").textContent = d.risky; $("n-safe").textContent = d.safe;
+  $("dverdict").textContent = d.breaking ? `✖ ${d.breaking} change${d.breaking === 1 ? "" : "s"} would break existing callers.` : d.changes.length ? "✓ Nothing breaks existing callers." : "No changes to tools.";
+  $("changes").innerHTML = d.changes.map((c) => `<div class="diffrow"><span class="lvl ${c.level}">${c.level}</span>
+    <p style="margin:0"><code>${esc(c.tool)}</code> ${esc(c.message)}</p></div>`).join("");
+}
+let t2;
+for (const el of [before, after]) el.addEventListener("input", () => {
+  clearTimeout(t2); t2 = setTimeout(renderDiff, 200);
+  for (const c of document.querySelectorAll("[data-dpreset]")) c.setAttribute("aria-pressed", "false");
+});
+for (const c of document.querySelectorAll("[data-dpreset]")) c.addEventListener("click", () => {
+  before.value = pretty(SAMPLES.v1);
+  after.value = pretty(c.dataset.dpreset === "same" ? SAMPLES.v1 : SAMPLES.v2);
+  for (const o of document.querySelectorAll("[data-dpreset]")) o.setAttribute("aria-pressed", String(o === c));
+  renderDiff();
+});
+
+// ---------- rules table ----------
+const catOrder = ["correctness", "compatibility", "security", "quality", "performance"];
+const kindOrder = ["lint", "config", "probe"];
+const kindLabel = { lint: "tools", config: "configs", probe: "runtime" };
+const rulesSorted = [...allRules].sort((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) || catOrder.indexOf(a.category) - catOrder.indexOf(b.category) || a.id.localeCompare(b.id));
+$("rule-count").textContent = mcpcheck.rules.length;
+function renderRules() {
+  $("rule-rows").innerHTML = rulesSorted.map((r) => {
+    const cur = overrides[r.id] ?? r.defaultSeverity;
+    return `<tr><td>${esc(r.id)}</td><td>${kindLabel[r.kind]}</td><td><span class="cat">${r.category}</span></td>
+      <td><select data-rule="${esc(r.id)}" aria-label="Severity for ${esc(r.id)}">${["off", "info", "warn", "error"].map((s) => `<option ${s === cur ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+      <td>${esc(r.description)}</td></tr>`;
+  }).join("");
+  const n = Object.keys(overrides).length;
+  $("cfg-note").textContent = n ? `${n} rule${n === 1 ? "" : "s"} changed from the default.` : "All rules at their defaults.";
+}
+$("rule-rows").addEventListener("change", (e) => {
+  const s = e.target.closest("select[data-rule]"); if (!s) return;
+  const rule = ruleById.get(s.dataset.rule);
+  if (s.value === rule.defaultSeverity) delete overrides[rule.id]; else overrides[rule.id] = s.value;
+  renderRules(); renderLint(); renderConfig();
+});
+$("reset-rules").addEventListener("click", () => { for (const k of Object.keys(overrides)) delete overrides[k]; renderRules(); renderLint(); renderConfig(); });
+
+// ---------- CLI snippets ----------
+const cmds = [
+  ["npx mcpcheck -- node dist/server.js", "Check a local server"],
+  ["npx mcpcheck https://your-app.fly.dev/mcp -H \"Authorization: Bearer ${MCP_TOKEN}\"", "Check a deployed server"],
+  ["npx mcpcheck probe -- node dist/server.js", "Test how the tools behave (read-only tools only)"],
+  ["npx mcpcheck config", "Scan the MCP configs in this repo"],
+  ["npx mcpcheck diff mcp-tools.json new-tools.json", "Find breaking changes"],
+];
+$("cli").innerHTML = cmds.map(([c, l], i) => `<div class="cmd"><code>${esc(c)}<small>${esc(l)}</small></code><button data-copy="${i}">Copy</button></div>`).join("");
+$("cli").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(cmds[Number(b.dataset.copy)][0]); b.textContent = "Copied"; }
+  catch { b.textContent = "Select the text"; }
+  setTimeout(() => (b.textContent = "Copy"), 1500);
+});
+
+// ---------- routing ----------
+function route() {
+  const view = ["#config", "#diff"].includes(location.hash) ? location.hash.slice(1) : "lint";
+  for (const v of ["lint", "config", "diff"]) {
+    $(`view-${v}`).hidden = v !== view;
+    if (v === view) $(`tab-${v}`).setAttribute("aria-current", "page"); else $(`tab-${v}`).removeAttribute("aria-current");
+  }
+}
+addEventListener("hashchange", route);
+
+// ---------- start ----------
+let saved = null;
+try { saved = localStorage.getItem("mcpcheck-src"); } catch {}
+if (saved && saved.trim()) {
+  src.value = saved;
+  for (const c of document.querySelectorAll("[data-preset]")) c.setAttribute("aria-pressed", "false");
+} else src.value = pretty(SAMPLES.demo);
+before.value = pretty(SAMPLES.v1); after.value = pretty(SAMPLES.v2);
+csrc.value = CONFIGS.insecure;
+route(); renderRules(); renderLint(); renderConfig(); renderDiff();
+}
+</script>
+</body>
+</html>

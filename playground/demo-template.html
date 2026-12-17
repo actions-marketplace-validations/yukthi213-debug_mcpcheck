@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcpcheck demo</title>
+<meta name="claude:search" content="A recorded terminal demo of mcpcheck, an open-source security scanner and linter for MCP servers. Step through real runs that lint tool definitions, probe how tools behave, scan client configs, catch breaking changes and produce CI annotations and SARIF, with each command typed out and its output streamed. Styled like a pharmacy label in emerald, pink and white around a dark terminal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e6f4ec);--mute:light-dark(#4d5a53,#9bb3a6);--em:#00a86b;--em-ink:light-dark(#00653f,#5be0a8);--pink:light-dark(#ffd6e0,#3d1a25);--pink-ink:light-dark(#8a1030,#ffb3c6);--line:light-dark(#0b0b0b,#2b5443);--term:#06140e;--term-ink:#d7efe2;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--em);color:#04140d}
+.top .wrap{padding-block:24px 18px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:6px 0 16px;max-width:66ch;font-size:17px}
+.scenes{display:flex;gap:6px;flex-wrap:wrap}
+.scenes a{display:flex;align-items:center;min-height:44px;padding:8px 14px;border:2px solid #04140d;border-radius:999px;text-decoration:none;color:#04140d;font-weight:700;font-size:15px;background:#fff}
+.scenes a[aria-current=step]{background:#04140d;color:#fff}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>mcpcheck demo</h1>
+    <p>Real runs of the CLI, replayed: every line below is actual mcpcheck output, captured from the commands shown. Pick a feature or press play.</p>
+    <nav class="scenes" id="scenes" aria-label="Demo scenes"></nav>
+  </div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);border-bottom:2px solid var(--line)}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.termwrap{padding:22px 22px 22px 0;border-right:2px solid var(--line)}
+@media(max-width:900px){.termwrap{padding:18px 0;border-right:0;border-bottom:2px solid var(--line)}}
+.term{background:var(--term);color:var(--term-ink);border-radius:10px;overflow:hidden;border:2px solid #04140d}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#0d2a1e;font-size:13px;color:#9bb3a6}
+.dot{width:12px;height:12px;border-radius:50%;background:#2b5443}
+.dot:nth-child(1){background:#ff6b81}.dot:nth-child(2){background:#ffd166}.dot:nth-child(3){background:#00a86b}
+.bar span{margin-left:8px;font-family:var(--mono)}
+.screen{font-family:var(--mono);font-size:13px;line-height:1.55;padding:16px;height:min(62vh,600px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.screen{font-size:11.5px;height:58vh}}
+.p{color:#5be0a8;font-weight:700}.c{color:#fff}
+.e{color:#ff8fa8;font-weight:700}.w{color:#ffd166;font-weight:700}.i{color:#7fd8ff;font-weight:700}
+.ok{color:#5be0a8;font-weight:700}.d{color:#7f978a}.b{color:#fff;font-weight:700}
+.exit{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:700}
+.exit.z{background:#0b3324;color:#5be0a8}.exit.n{background:#3d1a25;color:#ffb3c6}
+.cursor{display:inline-block;width:8px;height:15px;background:#5be0a8;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.controls button{min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:8px;background:transparent;font-weight:700}
+.controls button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.controls label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-left:auto}
+.controls select{font:inherit;font-size:16px;min-height:40px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 8px}
+.side{padding:22px 0 22px 24px}
+@media(max-width:900px){.side{padding:18px 0}}
+.side h2{font-size:clamp(26px,3vw,34px);margin-bottom:8px}
+.side .lead{margin:0 0 18px;font-size:17px}
+.note{border-top:2px solid var(--line);padding:12px 0}
+.note b{display:block;font-size:17px}
+.note p{margin:2px 0 0;color:var(--mute)}
+.note:first-of-type b{color:var(--pink-ink)}
+.cap{font-size:13px;color:var(--mute);margin-top:10px}
+.progress{height:4px;background:color-mix(in srgb,var(--line) 15%,transparent);margin-top:12px;border-radius:2px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--em);transition:width .2s}
+</style>
+<main class="wrap">
+  <div class="stage">
+    <div class="termwrap">
+      <div class="term" role="region" aria-label="Terminal replay">
+        <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span id="tab-title">mcpcheck</span></div>
+        <div class="screen" id="screen" aria-live="off"></div>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+      <div class="controls">
+        <button id="prev" aria-label="Previous scene">← Prev</button>
+        <button id="play" class="primary">Pause</button>
+        <button id="skip">Show all</button>
+        <button id="next" aria-label="Next scene">Next →</button>
+        <label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      </div>
+    </div>
+    <aside class="side" aria-live="polite">
+      <h2 id="s-title"></h2>
+      <p class="lead" id="s-lead"></p>
+      <div id="s-notes"></div>
+      <p class="cap" id="s-cap"></p>
+    </aside>
+  </div>
+</main>
+
+<style>
+.try{padding:36px 0 44px}
+.try h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:14px}
+.cmds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.cmds{grid-template-columns:minmax(0,1fr)}}
+.cmd{display:flex;border:2px solid var(--line);border-radius:8px;background:var(--bg)}
+.cmd code{flex:1;font-family:var(--mono);font-size:13px;padding:12px 14px;overflow-wrap:anywhere}
+.cmd code small{display:block;font-family:"Schibsted Grotesk",sans-serif;color:var(--mute);font-size:13px;margin-top:2px}
+.cmd button{border:0;border-left:2px solid var(--line);background:transparent;padding:0 16px;min-height:44px;font-weight:700}
+.try p{color:var(--mute);margin:14px 0 0;font-size:14px}
+</style>
+<section class="try">
+  <div class="wrap">
+    <h2>Run it yourself</h2>
+    <div class="cmds" id="cmds"></div>
+    <p>From the mcpcheck project folder after <code>npm install</code> and <code>npm run build</code>, use <code>node dist/cli.js</code> in place of <code>npx mcpcheck</code> until the package is published.</p>
+  </div>
+</section>
+
+<script>
+{
+const SCENES = __SCENES__;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Colour one line of plain CLI output (captured with NO_COLOR) the way the real terminal shows it.
+function paint(line) {
+  let h = esc(line);
+  h = h.replace(/^(\s{4})(error)(\s)/, '$1<span class="e">$2</span>$3')
+       .replace(/^(\s{4})(warning)(\s)/, '$1<span class="w">$2</span>$3')
+       .replace(/^(\s{4})(info)(\s)/, '$1<span class="i">$2</span>$3')
+       .replace(/^(\s{2})(breaking)(\s)/, '$1<span class="e">$2</span>$3')
+       .replace(/^(\s{2})(risky)(\s)/, '$1<span class="w">$2</span>$3')
+       .replace(/^(\s{2})(safe)(\s)/, '$1<span class="ok">$2</span>$3')
+       .replace(/^::error /, '<span class="e">::error</span> ').replace(/^::warning /, '<span class="w">::warning</span> ').replace(/^::notice /, '<span class="i">::notice</span> ');
+  if (/^✖/.test(line)) h = `<span class="e">${h}</span>`;
+  else if (/^✓/.test(line)) h = `<span class="ok">${h}</span>`;
+  else if (/^! /.test(line)) h = `<span class="w">${h}</span>`;
+  else if (/^ {2}\S/.test(line) && !/^ {2}(breaking|risky|safe)\s/.test(line) && !/^ {2}[a-z-]+ {2,}/.test(line)) h = `<span class="b">${h}</span>`;
+  h = h.replace(/(\s{2})([a-z]+(?:-[a-z]+)+)((?: @ [^<]+| \(line \d+\))?)$/, '$1<span class="d">$2$3</span>');
+  return h;
+}
+
+let scene = 0, timer = null, playing = true, speed = 1, finished = false;
+const screen = $("screen");
+
+function sceneFromHash() {
+  const i = SCENES.findIndex((s) => `#${s.id}` === location.hash);
+  return i < 0 ? 0 : i;
+}
+
+function renderSide(s) {
+  $("s-title").textContent = s.title;
+  $("s-lead").textContent = s.lead;
+  $("s-notes").innerHTML = s.notes.map(([t, d]) => `<div class="note"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join("");
+  $("s-cap").textContent = s.caption || "";
+  $("tab-title").textContent = `${s.id} · mcpcheck`;
+  for (const a of document.querySelectorAll("#scenes a")) a.toggleAttribute("aria-current", false);
+  const cur = document.querySelector(`#scenes a[href="#${s.id}"]`);
+  if (cur) cur.setAttribute("aria-current", "step");
+}
+
+// Build the full transcript as a list of frames: typed command characters, then output lines.
+function frames(s) {
+  const out = [];
+  s.steps.forEach((st, k) => {
+    if (k) out.push({ kind: "gap" });
+    out.push({ kind: "prompt" });
+    for (const ch of st.cmd) out.push({ kind: "char", ch });
+    out.push({ kind: "enter" });
+    for (const line of st.out.split("\n")) out.push({ kind: "line", line });
+    out.push({ kind: "exit", code: st.exit });
+  });
+  return out;
+}
+
+let seq = [], pos = 0, html = "", cmdBuf = "";
+function draw(withCursor) {
+  screen.innerHTML = html + (cmdBuf ? `<span class="c">${esc(cmdBuf)}</span>` : "") + (withCursor ? '<span class="cursor"></span>' : "");
+  screen.scrollTop = screen.scrollHeight;
+  $("prog").style.width = `${seq.length ? (pos / seq.length) * 100 : 0}%`;
+}
+function apply(f) {
+  if (f.kind === "gap") html += "\n";
+  else if (f.kind === "prompt") html += '<span class="p">$ </span>';
+  else if (f.kind === "char") cmdBuf += f.ch;
+  else if (f.kind === "enter") { html += `<span class="c">${esc(cmdBuf)}</span>\n`; cmdBuf = ""; }
+  else if (f.kind === "line") html += paint(f.line) + "\n";
+  else if (f.kind === "exit") html += `<span class="exit ${f.code ? "n" : "z"}">exit code ${f.code}${f.code === 1 ? " · problems found" : f.code === 0 ? " · ok" : ""}</span>\n`;
+}
+function delay(f) {
+  const base = f.kind === "char" ? 28 : f.kind === "enter" ? 450 : f.kind === "line" ? 55 : f.kind === "exit" ? 300 : f.kind === "gap" ? 700 : 200;
+  return base / speed;
+}
+function tick() {
+  if (!playing) return;
+  if (pos >= seq.length) {
+    finished = true;
+    draw(false);
+    timer = setTimeout(() => { if (playing && scene < SCENES.length - 1) go(scene + 1); else setPlaying(false); }, 3500 / speed);
+    return;
+  }
+  const f = seq[pos++];
+  apply(f);
+  draw(true);
+  timer = setTimeout(tick, delay(f));
+}
+function showAll() {
+  clearTimeout(timer);
+  while (pos < seq.length) apply(seq[pos++]);
+  finished = true;
+  draw(false);
+  screen.scrollTop = 0;
+}
+function go(i, fromHash) {
+  clearTimeout(timer);
+  scene = (i + SCENES.length) % SCENES.length;
+  const s = SCENES[scene];
+  if (!fromHash && location.hash !== `#${s.id}`) history.replaceState(null, "", `#${s.id}`);
+  renderSide(s);
+  seq = frames(s); pos = 0; html = ""; cmdBuf = ""; finished = false;
+  if (reduce) { showAll(); return; }
+  draw(true);
+  if (playing) timer = setTimeout(tick, 400);
+}
+function setPlaying(p) {
+  playing = p;
+  $("play").textContent = p ? "Pause" : finished ? "Replay" : "Play";
+  if (p) {
+    if (finished) go(scene);
+    else { clearTimeout(timer); tick(); }
+  } else clearTimeout(timer);
+}
+
+$("scenes").innerHTML = SCENES.map((s) => `<a href="#${s.id}">${esc(s.title)}</a>`).join("");
+$("scenes").addEventListener("click", (e) => {
+  const a = e.target.closest("a"); if (!a) return;
+  e.preventDefault();
+  playing = true; $("play").textContent = "Pause";
+  go(SCENES.findIndex((s) => `#${s.id}` === a.getAttribute("href")));
+});
+$("prev").addEventListener("click", () => go(scene - 1));
+$("next").addEventListener("click", () => go(scene + 1));
+$("play").addEventListener("click", () => setPlaying(!playing));
+$("skip").addEventListener("click", () => { showAll(); playing = false; $("play").textContent = "Replay"; });
+$("speed").addEventListener("change", (e) => { speed = Number(e.target.value); });
+addEventListener("keydown", (e) => {
+  if (e.target.closest("select")) return;
+  if (e.key === "ArrowRight") go(scene + 1);
+  else if (e.key === "ArrowLeft") go(scene - 1);
+  else if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+});
+addEventListener("hashchange", () => { const i = sceneFromHash(); if (i !== scene) go(i, true); });
+
+const cmds = [
+  ["npx mcpcheck -- node dist/server.js", "Lint a local server"],
+  ["npx mcpcheck probe -- node dist/server.js", "Test how its tools behave"],
+  ["npx mcpcheck config", "Scan this repo's MCP configs"],
+  ["npx mcpcheck config --global", "Scan this computer's MCP configs"],
+  ["npx mcpcheck diff old-tools.json new-tools.json", "Find breaking changes"],
+  ["npx mcpcheck --probe -f sarif -o mcpcheck.sarif -- node dist/server.js", "SARIF for the Security tab"],
+];
+$("cmds").innerHTML = cmds.map(([c, l], i) => `<div class="cmd"><code>${esc(c)}<small>${esc(l)}</small></code><button data-copy="${i}">Copy</button></div>`).join("");
+$("cmds").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(cmds[Number(b.dataset.copy)][0]); b.textContent = "Copied"; } catch { b.textContent = "Select it"; }
+  setTimeout(() => (b.textContent = "Copy"), 1500);
+});
+
+go(sceneFromHash(), true);
+}
+</script>
+</body>
+</html>

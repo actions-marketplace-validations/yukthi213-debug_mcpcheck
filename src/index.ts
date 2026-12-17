@@ -1,0 +1,26 @@
+/** Programmatic API. Everything the CLI does is available here. */
+export { lint, loadConfig, loadPlugins, CONFIG_FILES, PLUGIN_API_VERSION } from "./lint.js";
+export { wrapStdio, dockerArgs, DEFAULT_SANDBOX_IMAGE } from "./sandbox.js";
+export type { DockerSandbox } from "./sandbox.js";
+export { checkAuth } from "./probe/auth.js";
+export { diffSnapshots } from "./diff.js";
+export type { Change, ChangeLevel, DiffResult } from "./diff.js";
+export { loadSnapshot, openSession, parseSnapshot, parseEnvArgs, resolveTarget, expandEnv } from "./snapshot.js";
+export type { Session, Target } from "./snapshot.js";
+export { probe, selectTools } from "./probe/run.js";
+export type { CallRecord, ProbeOptions, ProbeResult } from "./probe/run.js";
+export { probeChecks } from "./probe/checks.js";
+export { buildConfigSnapshot, parseClientConfig } from "./config-scan/parse.js";
+export type { ConfigServer, ConfigSnapshot } from "./config-scan/parse.js";
+export { scanConfig } from "./config-scan/scan.js";
+export { discover, PROJECT_CONFIG_FILES } from "./config-scan/discover.js";
+export { configRules } from "./config-rules/index.js";
+export { defineConfigRule } from "./config-rules/util.js";
+export type { ConfigRule } from "./config-rules/util.js";
+export { toSarif } from "./reporters/sarif.js";
+export { validate } from "./schema/validate.js";
+export { validInput, invalidInputs } from "./schema/sample.js";
+export { rules, ruleMap } from "./rules/index.js";
+export { defineRule, walkProperties, toolStrings, nameWords } from "./rules/util.js";
+export { formatLint, formatDiff, FORMATS } from "./reporters/index.js";
+export type * from "./types.js";

@@ -1,0 +1,104 @@
+name: "mcpcheck"
+description: "Lint, probe and secure MCP servers and MCP client configs. Blocks risky changes in pull requests."
+author: "Yukthi Gowramma"
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  mode:
+    description: "'server' to check an MCP server, or 'config' to scan MCP client config files (.cursor/mcp.json, .vscode/mcp.json, ...)."
+    required: false
+    default: "server"
+  target:
+    description: "server mode: URL or JSON snapshot to check. Use either target or command."
+    required: false
+  command:
+    description: "server mode: command that starts a stdio MCP server, e.g. 'node dist/server.js'."
+    required: false
+  headers:
+    description: "server mode: HTTP headers, one per line, e.g. 'Authorization: Bearer ${MCP_TOKEN}' (env vars are expanded)."
+    required: false
+  probe:
+    description: "server mode: also call the server's read-only tools and test their behaviour ('true'/'false')."
+    required: false
+    default: "false"
+  allow:
+    description: "server mode with probe: extra non-read-only tools to call, one per line. Only against test servers."
+    required: false
+  files:
+    description: "config mode: config files to scan, space-separated. Default: auto-discover in the repo."
+    required: false
+  config:
+    description: "Path to an mcpcheck config file."
+    required: false
+  max-warnings:
+    description: "Fail if there are more than this many warnings."
+    required: false
+  sarif-file:
+    description: "Also write a SARIF report to this path (upload it with github/codeql-action/upload-sarif)."
+    required: false
+  version:
+    description: "mcpcheck version to run."
+    required: false
+    default: "latest"
+
+outputs:
+  sarif-file:
+    description: "Path of the SARIF report, if one was requested."
+    value: ${{ steps.run.outputs.sarif-file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run mcpcheck
+      id: run
+      shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_COMMAND: ${{ inputs.command }}
+        INPUT_HEADERS: ${{ inputs.headers }}
+        INPUT_PROBE: ${{ inputs.probe }}
+        INPUT_ALLOW: ${{ inputs.allow }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_MAX_WARNINGS: ${{ inputs.max-warnings }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_VERSION: ${{ inputs.version }}
+      run: |
+        set -uo pipefail
+        args=()
+        [ -n "$INPUT_CONFIG" ] && args+=(--config "$INPUT_CONFIG")
+        [ -n "$INPUT_MAX_WARNINGS" ] && args+=(--max-warnings "$INPUT_MAX_WARNINGS")
+        summary="$(mktemp)"
+        args+=(--also "markdown=$summary")
+        if [ -n "$INPUT_SARIF_FILE" ]; then
+          args+=(--also "sarif=$INPUT_SARIF_FILE")
+          echo "sarif-file=$INPUT_SARIF_FILE" >> "$GITHUB_OUTPUT"
+        fi
+        if [ "$INPUT_MODE" = "config" ]; then
+          read -r -a files <<< "$INPUT_FILES"
+          cmd=(config "${args[@]}" "${files[@]}")
+        elif [ "$INPUT_MODE" = "server" ]; then
+          while IFS= read -r h; do [ -n "$h" ] && args+=(-H "$h"); done <<< "$INPUT_HEADERS"
+          if [ "$INPUT_PROBE" = "true" ]; then
+            args+=(--probe)
+            while IFS= read -r a; do [ -n "$a" ] && args+=(--allow "$a"); done <<< "$INPUT_ALLOW"
+          fi
+          if [ -n "$INPUT_COMMAND" ]; then
+            read -r -a server_cmd <<< "$INPUT_COMMAND"
+            cmd=(lint "${args[@]}" -- "${server_cmd[@]}")
+          elif [ -n "$INPUT_TARGET" ]; then
+            cmd=(lint "${args[@]}" "$INPUT_TARGET")
+          else
+            echo "::error::Set either 'target' or 'command' (or use mode: config)"; exit 2
+          fi
+        else
+          echo "::error::mode must be 'server' or 'config'"; exit 2
+        fi
+        # One run: annotations on stdout, Markdown summary and optional SARIF via --also.
+        npx --yes "mcpcheck@${INPUT_VERSION}" -f github "${cmd[@]}"
+        code=$?
+        [ -s "$summary" ] && cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+        exit $code

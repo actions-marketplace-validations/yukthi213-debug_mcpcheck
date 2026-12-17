@@ -1,0 +1,93 @@
+{
+  "mcpcheck": 1,
+  "server": {
+    "name": "notes",
+    "version": "2.0.0"
+  },
+  "tools": [
+    {
+      "name": "search_notes",
+      "description": "Full-text search over the user's notes. Returns up to 20 matches with title, date and a short snippet.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to search for",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max results, 1-50",
+            "maximum": 20
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "create_note",
+      "description": "Create a new note with a title and Markdown body. Returns the new note id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Note title",
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string",
+            "description": "Markdown content",
+            "maxLength": 20000
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "yellow",
+              "blue",
+              "pink"
+            ],
+            "description": "Card colour"
+          },
+          "folder": {
+            "type": "string",
+            "description": "Folder id"
+          }
+        },
+        "required": [
+          "title",
+          "folder"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      }
+    },
+    {
+      "name": "archive_note",
+      "description": "Move a note to the archive. It can be restored later from the archive.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Note id"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    }
+  ]
+}

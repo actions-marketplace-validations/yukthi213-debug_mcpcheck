@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Smoke test the built CLI
+        shell: bash
+        run: |
+          node dist/cli.js examples/notes-v1.json
+          node dist/cli.js rules > /dev/null
+          ! node dist/cli.js -- node examples/demo-server.mjs > /dev/null   # demo server must fail
+
+  accuracy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Detection accuracy report
+        run: npm run accuracy >> "$GITHUB_STEP_SUMMARY"
+      - name: Accuracy doc is up to date
+        run: |
+          npm run accuracy -- --write
+          git diff --exit-code docs/accuracy.md tests/corpus/expected.json || (echo "::error::Run 'npm run accuracy -- --write' and commit the result" && exit 1)
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Docs are up to date
+        run: |
+          npm run docs
+          git diff --exit-code README.md docs/rules.md || (echo "::error::Run 'npm run docs' and commit the result" && exit 1)

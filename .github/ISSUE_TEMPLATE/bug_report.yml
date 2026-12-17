@@ -1,0 +1,29 @@
+name: Bug report
+description: mcpcheck crashed, gave a wrong result, or reported a false positive
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command you ran and the output.
+      render: console
+    validations:
+      required: true
+  - type: textarea
+    id: tool
+    attributes:
+      label: Tool definition that triggers it
+      description: The smallest tool JSON that reproduces the problem. Remove anything secret.
+      render: json
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: mcpcheck version and OS
+      placeholder: "0.1.0 on Windows 11, Node 22"
