@@ -3,7 +3,8 @@
 **The security scanner and linter for MCP servers: check tool definitions, test how tools really behave, scan client configs, and block risky changes in CI.**
 
 [![CI](https://github.com/yukthi213-debug/mcpcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/yukthi213-debug/mcpcheck/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/mcpcheck)](https://www.npmjs.com/package/mcpcheck)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-mcpcheck-2ea44f?logo=github)](https://github.com/marketplace/actions/mcpcheck-mcp-security-scanner)
+[![Release](https://img.shields.io/github/v/release/yukthi213-debug/mcpcheck)](https://github.com/yukthi213-debug/mcpcheck/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
