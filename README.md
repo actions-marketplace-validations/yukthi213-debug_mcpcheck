@@ -166,14 +166,14 @@ jobs:
       - run: npm ci && npm run build
 
       # Your server: definitions + runtime behaviour
-      - uses: yukthi213-debug/mcpcheck@v0
+      - uses: yukthi213-debug/mcpcheck@v0.3.1
         with:
           command: node dist/server.js
           probe: true
           sarif-file: mcpcheck-server.sarif
 
       # Your committed MCP client configs
-      - uses: yukthi213-debug/mcpcheck@v0
+      - uses: yukthi213-debug/mcpcheck@v0.3.1
         if: always()
         with:
           mode: config

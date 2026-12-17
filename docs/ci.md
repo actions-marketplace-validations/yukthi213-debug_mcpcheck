@@ -32,7 +32,7 @@ jobs:
       - run: npm ci && npm run build
 
       - name: Lint + probe the server
-        uses: yukthi213-debug/mcpcheck@v0
+        uses: yukthi213-debug/mcpcheck@v0.3.1
         with:
           command: node dist/server.js
           probe: true
@@ -41,7 +41,7 @@ jobs:
 
       - name: Scan MCP client configs
         if: always()
-        uses: yukthi213-debug/mcpcheck@v0
+        uses: yukthi213-debug/mcpcheck@v0.3.1
         with:
           mode: config
           sarif-file: mcpcheck-config.sarif
@@ -64,12 +64,12 @@ Commit `mcp-tools.json` once (`npx mcpcheck snapshot -o mcp-tools.json -- node d
 
 ### Which mcpcheck version the Action runs
 
-By default the Action builds and runs the mcpcheck source of the ref you pinned (`@v0`, `@v0.3.0` or a commit SHA), so the Action and the scanner can never drift apart. To run a release from npm instead, set `version: 0.3.0` (or `latest`).
+By default the Action builds and runs the mcpcheck source of the ref you pinned (`@v0.3.1` or a commit SHA), so the Action and the scanner can never drift apart. To run a release from npm instead, set `version: 0.3.0` (or `latest`).
 
 ## Remote / staging servers
 
 ```yaml
-      - uses: yukthi213-debug/mcpcheck@v0
+      - uses: yukthi213-debug/mcpcheck@v0.3.1
         env:
           MCP_TOKEN: ${{ secrets.STAGING_MCP_TOKEN }}
         with:
